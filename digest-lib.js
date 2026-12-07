@@ -60,11 +60,12 @@ function htmlToText(html) {
  * newsletter vit souvent uniquement dans un href). */
 function hrefsOf(html) {
   var out = [];
-  var re = /<a\s[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+  var re = /<a\s[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>([\s\S]*?)<\/a>/gi;
   var m = re.exec(html);
   while (m) {
     var url = (m[1] || m[2] || '').trim();
-    if (url) out.push(url);
+    var label = htmlToText(m[3] || '').replace(/\s+/g, ' ').trim();
+    if (url) out.push({ url: url, label: truncateChars(label, 120) });
     m = re.exec(html);
   }
   return out;
@@ -146,9 +147,14 @@ function rankUrls(rawUrls, max) {
   var order = [];
   var counts = {};
   (rawUrls || []).forEach(function (raw) {
-    var u = normalizeUrl(raw);
+    var item = typeof raw === 'string' ? { url: raw, label: '' } : (raw || {});
+    var u = normalizeUrl(item.url);
     if (!u || !isUsefulUrl(u)) return;
-    if (counts[u] == null) { counts[u] = { url: u, count: 0 }; order.push(u); }
+    if (counts[u] == null) {
+      counts[u] = { url: u, label: item.label || '', count: 0 };
+      order.push(u);
+    }
+    if (item.label && !counts[u].label) counts[u].label = item.label;
     counts[u].count++;
   });
   var list = order.map(function (u) { return counts[u]; });
@@ -215,11 +221,13 @@ function extractMessage(header, full) {
   /* URL candidates : celles du texte d'abord, puis les href du HTML.
    * Toutes conservées (un message d'Alerte Google contient plusieurs
    * résultats), détourées et normalisées, classées par fréquence. */
-  var urlCandidates = extractUrls(text);
+  var urlCandidates = extractUrls(text).map(function (u) {
+    return { url: u, label: '' };
+  });
   for (var i = 0; i < htmls.length; i++) {
     var partHrefs = hrefsOf(htmls[i]);
     for (var j = 0; j < partHrefs.length; j++) {
-      if (isUsefulUrl(partHrefs[j])) urlCandidates.push(partHrefs[j]);
+      if (isUsefulUrl(partHrefs[j].url)) urlCandidates.push(partHrefs[j]);
     }
   }
   var urls = rankUrls(urlCandidates, MAX_URLS_PER_MESSAGE);
@@ -501,12 +509,13 @@ function topLinks(digest, max, minMsgs) {
         var e = byUrl[u.url];
         if (!e) {
           e = byUrl[u.url] = {
-            url: u.url, msgs: 0, hits: 0,
+            url: u.url, msgs: 0, hits: 0, label: u.label || '',
             sample: m.subject, msgId: m.msgId != null ? m.msgId : null,
             host: hostOf(u.url)
           };
           order.push(u.url);
         }
+        if (u.label && !e.label) e.label = u.label;
         e.msgs++;
         e.hits += (u.count || 1);
       });
@@ -542,7 +551,7 @@ function renderDigestHtml(digest, meta, opts) {
   if (frequentlyUsed.length >= MIN_FREQ_SECTION) {
     var freqItems = frequentlyUsed.map(function (e) {
       return '        <li><a href="' + escHtml(e.url) + '">' +
-        escHtml(e.sample) + '</a> <span class="src">' +
+        escHtml(e.label || e.sample) + '</a> <span class="src">' +
         escHtml(e.host) + ' · dans ' + e.msgs +
         (e.msgs > 1 ? ' messages' : ' message') + '</span></li>';
     }).join('\n');
@@ -569,7 +578,7 @@ function renderDigestHtml(digest, meta, opts) {
           '" class="openmsg" title="Ouvrir le mail source dans Thunderbird">\u2709</a>'
         : '';
       return '        <li><a href="' + escHtml(e.url) + '">' +
-        escHtml(e.sample || e.host) + '</a>' + mail +
+        escHtml(e.label || e.sample || e.host) + '</a>' + mail +
         ' <span class="src">' + escHtml(e.host) + ' \u00b7 dans ' + e.msgs +
         (e.msgs > 1 ? ' messages' : ' message') + '</span></li>';
     }).join('\n');
@@ -619,7 +628,7 @@ function renderDigestHtml(digest, meta, opts) {
       if ((m.urls || []).length > 1) {
         item += ' <span class="links">' + more.map(function (u) {
           return '<a href="' + escHtml(u.url) + '">' +
-            escHtml(hostOf(u.url) || u.url) + '</a>';
+            escHtml(u.label || hostOf(u.url) || u.url) + '</a>';
         }).join(' ') +
           (m.urls.length > 7 ? ' +' + (m.urls.length - 7) : '') +
           '</span>';
