@@ -3,7 +3,6 @@
 Extension Thunderbird qui transforme les messages d'un dossier en une **revue de veille HTML** : les messages sont regroupés par thématique et synthétisés par le **LLM de votre choix**, dans un onglet Thunderbird. Aucun export de messages, aucun service tiers : tout se passe sur votre machine.
 
 ![Version](https://img.shields.io/badge/version-2.2.3-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
-
 ## Mise à jour automatique
 
 Le manifeste de l'extension déclare un flux de mise à jour (`update_url`) pointant vers [`update.json`](update.json) sur la branche `main`. Thunderbird interroge ce flux environ une fois par jour ; si une version plus récente y figure, elle est installée automatiquement depuis l'asset de la [release latest](../../releases). Le workflow CI ajoute chaque version publiée dans `update.json` sans intervention humaine (commit `[skip ci]`).
@@ -67,7 +66,7 @@ Dans les options de l'extension (Outils → Modules et thèmes → Digest IA →
 1. Sélectionnez le dossier de votre choix dans Thunderbird
 2. Cliquez sur le bouton **Digest IA** de la barre d'outils
 3. Le popup propose « Dossier courant : … » ; cliquez sur **Générer le digest**
-4. Suivez la progression (lecture, regroupement, synthèses), même si vous fermez le popup : le traitement continue en arrière-plan
+4. Suivez la progression (lecture, regroupement, synthèses), même si vous fermez le popup ou changez de fenêtre : le traitement continue en arrière-plan et la revue s'ouvrira dans la fenêtre d'où il a été lancé
 5. La revue s'ouvre dans un onglet Thunderbird : liens fréquents en tête, sections par thème, synthèses, sources et liens — cliquez sur un sujet pour ouvrir le mail source dans Thunderbird
 
 ## Architecture
