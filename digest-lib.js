@@ -498,30 +498,51 @@ function num(n) {
 /* Fréquence des liens à l'échelle du digest : combien de messages citent
  * chaque URL normalisée (Alertes Google successives : le même article
  * revient, les paramètres de pistage doivent fusionner). */
+/* Clé de regroupement d'un libellé de lien : casse, accents et ponctuation
+ * retirés, pour fusionner les variantes d'un même titre d'article
+ * (« [PDF] » / « [HTML] » / alertes successives avec pistage). */
+function labelKey(label) {
+  return String(label || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/* Un libellé n'est un titre d'article que s'il est assez long et n'est pas
+ * une étiquette de format Scholar (« [PDF] », « [HTML] »…) : ces étiquettes
+ * ne doivent pas servir de clé de fusion. */
+var TAG_LABEL_RE = /^\[(pdf|html|cite|citation|related|saved)\]$/i;
+function hasRealLabel(label) {
+  var l = String(label || '').trim();
+  return l.length >= 8 && !TAG_LABEL_RE.test(l);
+}
+
 function topLinks(digest, max, minMsgs) {
   var order = [];
-  var byUrl = {};
+  var byKey = {};
   digest.forEach(function (group) {
     (group.messages || []).forEach(function (m) {
       var list = m.urls && m.urls.length ? m.urls :
         (m.url ? [{ url: m.url }] : []);
       list.forEach(function (u) {
-        var e = byUrl[u.url];
+        var lbl = hasRealLabel(u.label) ? u.label : '';
+        var key = lbl ? 'L:' + labelKey(lbl) : 'U:' + u.url;
+        var e = byKey[key];
         if (!e) {
-          e = byUrl[u.url] = {
-            url: u.url, msgs: 0, hits: 0, label: u.label || '',
+          e = byKey[key] = {
+            url: u.url, msgs: 0, hits: 0, label: lbl,
             sample: m.subject, msgId: m.msgId != null ? m.msgId : null,
-            host: hostOf(u.url)
+            host: hostOf(u.url), seen: {}
           };
-          order.push(u.url);
+          order.push(key);
         }
-        if (u.label && !e.label) e.label = u.label;
-        e.msgs++;
+        if (lbl && !e.label) e.label = lbl;
+        if (!e.msgId && m.msgId != null) e.msgId = m.msgId;
+        if (m.id && !e.seen[m.id]) { e.seen[m.id] = 1; e.msgs++; }
         e.hits += (u.count || 1);
       });
     });
   });
-  return order.map(function (u) { return byUrl[u]; })
+  return order.map(function (k) { return byKey[k]; })
     .filter(function (e) { return e.msgs >= (minMsgs || 2); })
     .sort(function (a, b) {
       return b.msgs - a.msgs || b.hits - a.hits;
