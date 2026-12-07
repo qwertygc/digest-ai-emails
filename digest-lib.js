@@ -238,6 +238,7 @@ function extractMessage(header, full) {
 
   return {
     id: shortId(subject + '|' + author + '|' + dateMs + '|' + text.slice(0, 4000)),
+    msgId: header.id != null ? header.id : null,
     subject: subject,
     senderName: senderName,
     sender: addr,
@@ -559,14 +560,22 @@ function renderDigestHtml(digest, meta, opts) {
     var badge = escHtml(count + ' message' + (count > 1 ? 's' : '') +
       (themeTime ? ' · ' + themeTime : ''));
     var rows = group.messages.map(function (m) {
-      var metas = [m.domain, m.dateStr,
-        m.readingTime ? m.readingTime + ' min' : ''].filter(Boolean);
-      var item = m.url
-        ? '<a href="' + escHtml(m.url) + '" title="Source : ' + escHtml(m.url) + '">' +
+      var item = m.msgId != null
+        ? '<a href="#" data-msgid="' + escHtml(m.msgId) +
+          '" class="openmsg" title="Ouvrir le message dans Thunderbird">' +
           escHtml(m.subject) + '</a>'
         : '<span class="nolink">' + escHtml(m.subject) + '</span>';
+      var metas = [];
+      if (m.domain) {
+        metas.push(m.url
+          ? '<a href="' + escHtml(m.url) + '" title="Source : ' + escHtml(m.url) + '">' +
+            escHtml(m.domain) + '</a>'
+          : escHtml(m.domain));
+      }
+      if (m.dateStr) metas.push(escHtml(m.dateStr));
+      if (m.readingTime) metas.push(escHtml(m.readingTime + ' min'));
       if (metas.length) {
-        item += ' <span class="src">' + metas.map(escHtml).join(' · ') + '</span>';
+        item += ' <span class="src">' + metas.join(' · ') + '</span>';
       }
       var point = group.points[m.id];
       if (point) item += '<span class="point">' + escHtml(point) + '</span>';
