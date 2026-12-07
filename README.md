@@ -32,6 +32,7 @@ La ligne « Autre » couvre tout service exposant une API compatible OpenAI : Op
 - **Ouvrir le mail source** : chaque sujet du digest est cliquable et ouvre le message correspondant dans un onglet Thunderbird (`messageDisplay.open`), la source web restant accessible via le domaine indiqué
 - **Regroupement thématique** (1 appel LLM), puis **synthèse par thème** (appels parallèles) avec une ligne « à retenir » par message
 - **Multi-liens et liens fréquents** : toutes les URL utiles d'un message sont conservées (pas seulement la première — un message d'Alerte Google contient plusieurs résultats), les redirections `google.com/url?q=…` sont détourées, les paramètres de pistage (`utm_*`, `fbclid`…) retirés ; la section **« Liens les plus fréquents »** ouvre le digest avec les adresses citées dans plusieurs messages, classées par fréquence — pensée pour les dossiers d'**Alertes Google et Google Scholar**
+- **Liens identifiés (analyse spéciale Alertes/Scholar)** : section surlignée listant **toutes** les adresses normalisées relevées dans les messages, classées par nombre de messages citant le lien, avec ✉ pour rouvrir le mail source dans Thunderbird
 - **Thématiques de veille** : les thèmes suivis (ex. *Nucléaire, Photographie*) remontent en tête du digest, marqués ★
 - **Mémoire des traitements** : un second lancement identique ne consomme aucun token (empreintes des messages, TTL configurable)
 - **Consommation affichée** : nombre d'appels et de tokens en fin de run

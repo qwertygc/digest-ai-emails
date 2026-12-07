@@ -11,6 +11,8 @@ var EXTRACT_CHARS_CLUSTER = 400;
 var MAX_URLS_PER_MESSAGE = 15;  // classement des liens d'un message
 var MAX_FREQ_LINKS = 15;        // section « liens les plus fréquents »
 var MIN_FREQ_SECTION = 2;       // en dessous, la section n'apparaît pas
+var MAX_ID_LINKS = 30;          // section « liens identifiés » (toutes adresses)
+var MIN_ID_LINKS_SECTION = 3;   // en dessous, la section n'apparaît pas
 
 /* ------------------------- texte & URLs ------------------------- */
 
@@ -474,7 +476,8 @@ var DIGEST_CSS = [
   '.src{color:#999;font-size:.82rem}',
   '.links{display:block;margin:.25rem 0 0;font-size:.78rem}',
   '.links a{margin-right:.55rem}',
-  '.pin{color:#0b6bcc}',
+  '.pin{color:#0b6bcc}' ,
+  'details.linksbox{background:#fffbe6;border-color:#e8d48b}',
   '.nolink{color:#202020}',
   'footer{border-top:1px solid #ddd;margin-top:2rem;padding:.8rem 0;',
   'color:#999;font-size:.8rem}'
@@ -499,7 +502,8 @@ function topLinks(digest, max, minMsgs) {
         if (!e) {
           e = byUrl[u.url] = {
             url: u.url, msgs: 0, hits: 0,
-            sample: m.subject, host: hostOf(u.url)
+            sample: m.subject, msgId: m.msgId != null ? m.msgId : null,
+            host: hostOf(u.url)
           };
           order.push(u.url);
         }
@@ -549,6 +553,34 @@ function renderDigestHtml(digest, meta, opts) {
       'du dossier, classées par fréquence (redirections Google ' +
       'détourées, pistage retiré).</p>\n' +
       '        <ul>\n' + freqItems + '\n        </ul>\n' +
+      '      </details>\n';
+  }
+
+  /* Section « liens identifiés » : toutes les adresses normalisées relevées
+   * dans les messages, surlignée, classées par nombre de messages citant le
+   * lien — pensée pour les dossiers Alertes Google / Google Scholar.
+   * ✉ rouvre le mail source dans Thunderbird (data-msgid). */
+  var identified = topLinks(digest, MAX_ID_LINKS, 1);
+  var idHtml = '';
+  if (identified.length >= MIN_ID_LINKS_SECTION) {
+    var idItems = identified.map(function (e) {
+      var mail = e.msgId != null
+        ? ' <a href="#" data-msgid="' + escHtml(e.msgId) +
+          '" class="openmsg" title="Ouvrir le mail source dans Thunderbird">\u2709</a>'
+        : '';
+      return '        <li><a href="' + escHtml(e.url) + '">' +
+        escHtml(e.sample || e.host) + '</a>' + mail +
+        ' <span class="src">' + escHtml(e.host) + ' \u00b7 dans ' + e.msgs +
+        (e.msgs > 1 ? ' messages' : ' message') + '</span></li>';
+    }).join('\n');
+    idHtml = '      <details class="theme linksbox" open>\n' +
+      '        <summary>Liens identifiés <span class="count">' +
+      identified.length + ' adresses</span></summary>\n' +
+      '        <p class="summary">Toutes les adresses relevées dans les messages ' +
+      '(redirections Google détournées, pistage retiré), classées par nombre de ' +
+      'messages citant le lien — pensé pour les dossiers Alertes Google et ' +
+      'Google Scholar. ✉ = ouvrir le mail source dans Thunderbird.</p>\n' +
+      '        <ul>\n' + idItems + '\n        </ul>\n' +
       '      </details>\n';
   }
 
@@ -610,7 +642,7 @@ function renderDigestHtml(digest, meta, opts) {
     '  <p class="kicker">' + title + '</p>\n' +
     '  <h1>' + escHtml(meta.title || 'Revue de veille') + '</h1>\n' +
     '  <p class="meta">' + metaLine + '</p>\n' +
-    '</header>\n<main>\n' + freqHtml + sections + '\n</main>\n' +
+    '</header>\n<main>\n' + freqHtml + idHtml + sections + '\n</main>\n' +
     '<footer>Digest produit par l\'extension « Digest IA » (Thunderbird, LLM au choix).' +
     ' Les résumés sont générés par IA : vérifiez les messages sources avant de citer.\n' +
     '</footer>\n</body>\n</html>\n';
