@@ -107,6 +107,7 @@ runButton.addEventListener('click', async function () {
 
   runButton.disabled = true;
   addLog('Lancement…');
+  var win = await browser.windows.getCurrent();
   var port = browser.runtime.connect({ name: 'digest' });
   port.onMessage.addListener(function (msg) {
     if (msg.type === 'progress') addLog(msg.text);
@@ -121,7 +122,11 @@ runButton.addEventListener('click', async function () {
   port.onDisconnect.addListener(function () {
     runButton.disabled = false;
   });
-  port.postMessage({ type: 'run', folder: folders[idx].folder });
+  port.postMessage({
+    type: 'run',
+    folder: folders[idx].folder,
+    windowId: win && win.id != null ? win.id : undefined
+  });
 });
 
 init();
