@@ -9,6 +9,10 @@
         {
           "version": "2.2.0",
           "update_link": "https://github.com/qwertygc/digest-ai-emails/releases/download/latest/digest-ai-tb.xpi"
+        },
+        {
+          "version": "2.2.1",
+          "update_link": "https://github.com/qwertygc/digest-ai-emails/releases/download/latest/digest-ai-tb.xpi"
         }
       ]
     }
