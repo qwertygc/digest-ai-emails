@@ -460,7 +460,7 @@ async function saveCache(cache) {
 
 /* ------------------------- pipeline principal ------------------------- */
 
-async function runDigest(folder) {
+async function runDigest(folder, windowId) {
   if (RUN_STATE.running) {
     throw new Error('Un digest est déjà en cours d\'exécution.');
   }
@@ -577,7 +577,13 @@ async function runDigest(folder) {
       watchTopics: settings.watchTopics
     });
     await browser.storage.local.set({ lastDigest: html });
-    await browser.tabs.create({ url: 'digest.html' });
+    var tabOpts = { url: 'digest.html' };
+    if (windowId) tabOpts.windowId = windowId;
+    try {
+      await browser.tabs.create(tabOpts);
+    } catch (err) {
+      await browser.tabs.create({ url: 'digest.html' });
+    }
 
     var tokenMsg = TOKEN_USAGE.calls
       ? label + ' : ' + TOKEN_USAGE.calls + ' appel(s), ' +
@@ -610,7 +616,7 @@ browser.runtime.onConnect.addListener(function (port) {
   currentPort = port;
   port.onMessage.addListener(async function (msg) {
     if (msg && msg.type === 'run' && msg.folder) {
-      await runDigest(msg.folder);
+      await runDigest(msg.folder, msg.windowId);
     }
   });
   port.onDisconnect.addListener(function () {
