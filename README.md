@@ -2,7 +2,7 @@
 
 Extension Thunderbird qui transforme les messages d'un dossier en une **revue de veille HTML** : les messages sont regroupés par thématique et synthétisés par le **LLM de votre choix**, dans un onglet Thunderbird. Aucun export de messages, aucun service tiers : tout se passe sur votre machine.
 
-![Version](https://img.shields.io/badge/version-2.2.0-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
+![Version](https://img.shields.io/badge/version-2.2.1-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
 
 ## Mise à jour automatique
 
@@ -29,7 +29,7 @@ La ligne « Autre » couvre tout service exposant une API compatible OpenAI : Op
 ## Fonctionnalités
 
 - **Un clic** : le dossier affiché dans l'onglet de messagerie actif est proposé en tête du popup (« Dossier courant »), sinon tous les comptes et sous-dossiers sont listés
-- **Ouvrir le mail source** : chaque sujet du digest est cliquable et ouvre le message correspondant dans un onglet Thunderbird (`messages.open`), la source web restant accessible via le domaine indiqué
+- **Ouvrir le mail source** : chaque sujet du digest est cliquable et ouvre le message correspondant dans un onglet Thunderbird (`messageDisplay.open`), la source web restant accessible via le domaine indiqué
 - **Regroupement thématique** (1 appel LLM), puis **synthèse par thème** (appels parallèles) avec une ligne « à retenir » par message
 - **Multi-liens et liens fréquents** : toutes les URL utiles d'un message sont conservées (pas seulement la première — un message d'Alerte Google contient plusieurs résultats), les redirections `google.com/url?q=…` sont détourées, les paramètres de pistage (`utm_*`, `fbclid`…) retirés ; la section **« Liens les plus fréquents »** ouvre le digest avec les adresses citées dans plusieurs messages, classées par fréquence — pensée pour les dossiers d'**Alertes Google et Google Scholar**
 - **Thématiques de veille** : les thèmes suivis (ex. *Nucléaire, Photographie*) remontent en tête du digest, marqués ★
@@ -78,7 +78,7 @@ Dans les options de l'extension (Outils → Modules et thèmes → Digest IA →
 - `background.js` — Orchestration : pagination des en-têtes (`messages.list` / `continueList`), chargement des corps en pool (`getFull`), couche LLM à adaptateurs (chat/completions, Anthropic Messages, Gemini generateContent), réessais, cache `storage.local`, suivi des tokens
 - `popup.{html,js}` — Choix du dossier (dossier courant via l'API `mailTabs` ou arborescence complète) et lancement
 - `options.{html,js}` — Réglages persistés dans `storage.local`, pré-remplissage selon le fournisseur
-- `digest.{html,js}` — Affichage du dernier digest (iframe `srcdoc`, liens externes ouverts dans le navigateur système, sujets cliquables ouvrant le mail dans Thunderbird via `messages.open`)
+- `digest.{html,js}` — Affichage du dernier digest (iframe `srcdoc`, liens externes ouverts dans le navigateur système, sujets cliquables ouvrant le mail dans Thunderbird via `messageDisplay.open`)
 - `.github/workflows/release.yml` — À chaque commit sur `main` : construction du `.xpi`, mise à jour de la release **latest** et du flux `update.json` ; chaque tag `vX.Y.Z` publie une release versionnée
 
 ## Développement
