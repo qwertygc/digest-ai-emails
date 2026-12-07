@@ -13,11 +13,20 @@ function hookMailLinks() {
     if (!a) return;
     e.preventDefault();
     var id = parseInt(a.getAttribute('data-msgid'), 10);
-    if (!isNaN(id)) {
-      browser.messages.open(id).catch(function (err) {
-        console.error('[digest] ouverture du message impossible', err);
-      });
+    if (isNaN(id)) return;
+    if (!browser.messageDisplay || !browser.messageDisplay.open) {
+      console.error('[digest] messageDisplay.open indisponible');
+      return;
     }
+    browser.messageDisplay.open({ messageId: id, location: 'tab', active: true })
+      .catch(function (err) {
+        console.error('[digest] ouverture du message impossible', err);
+        var hint = document.getElementById('hint');
+        if (hint) {
+          hint.textContent = 'Impossible d\'ouvrir le message : ' +
+            ((err && err.message) || err);
+        }
+      });
   });
 }
 
