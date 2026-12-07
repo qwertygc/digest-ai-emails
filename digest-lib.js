@@ -560,11 +560,13 @@ function renderDigestHtml(digest, meta, opts) {
     var badge = escHtml(count + ' message' + (count > 1 ? 's' : '') +
       (themeTime ? ' · ' + themeTime : ''));
     var rows = group.messages.map(function (m) {
-      var item = m.msgId != null
+      var star = isWatch
+        ? '<span class="pin" title="Th\u00e9matique de veille">\u2605</span> ' : '';
+      var item = star + (m.msgId != null
         ? '<a href="#" data-msgid="' + escHtml(m.msgId) +
           '" class="openmsg" title="Ouvrir le message dans Thunderbird">' +
           escHtml(m.subject) + '</a>'
-        : '<span class="nolink">' + escHtml(m.subject) + '</span>';
+        : '<span class="nolink">' + escHtml(m.subject) + '</span>');
       var metas = [];
       if (m.domain) {
         metas.push(m.url
