@@ -12,6 +12,9 @@
               margin-bottom: .6rem; cursor: pointer; }
   button { width: 100%; padding: .5rem; font-size: .9rem; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
+  #optionsBtn { width: auto; padding: .2rem .6rem; font-size: .75rem;
+                background: none; border: 1px solid #ccc; border-radius: 4px;
+                color: #555; float: right; }
   #log { margin-top: .6rem; max-height: 140px; overflow-y: auto;
          font-size: .75rem; color: #444; white-space: pre-wrap;
          border-top: 1px solid #ddd; padding-top: .4rem; }
@@ -20,7 +23,8 @@
 </style>
 </head>
 <body>
-<h1>Digest IA</h1>
+<h1>Digest IA <button id="optionsBtn" type="button"
+  title="Ouvrir les options de l'extension">Options…</button></h1>
 <p class="hint">Regroupe les messages d'un dossier par thématique via Mistral,
 puis ouvre la revue dans un onglet.</p>
 <select id="folder"></select>
