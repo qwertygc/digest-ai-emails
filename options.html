@@ -65,6 +65,13 @@
     <label for="unreadOnly">Messages non lus seulement</label></div>
   <div class="row"><input type="checkbox" id="sectionsOpen">
     <label for="sectionsOpen">Sections dépliées par défaut</label></div>
+  <div class="row"><input type="checkbox" id="alertLinks">
+    <label for="alertLinks">Alertes Google (Alerts / Scholar) : extraire les
+    libellés + liens de chaque alerte et les donner au LLM pour la
+    synthèse</label></div>
+  <small>Chaque lien d'une alerte est transmis au modèle sous la forme
+  « titre de l'article » → URL : la synthèse s'appuie alors sur les articles
+  référencés, pas seulement sur le corps du mail.</small>
 </fieldset>
 
 <fieldset>

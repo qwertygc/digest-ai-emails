@@ -57,6 +57,7 @@ var DEFAULT_SETTINGS = {
   watch: '',            // thèmes séparés par des virgules
   unreadOnly: false,
   sectionsOpen: false,
+  alertLinks: false,   // alertes Google (Alerts/Scholar) : libellés+liens dans la synthèse
   cacheDays: 30,
   title: 'Revue de veille'
 };
@@ -107,7 +108,7 @@ function clusterFingerprint(messages, settings) {
   var ids = messages.map(function (m) { return m.id; }).sort();
   return shortId(ids.join('-') + '|w=' +
     settings.watchTopics.map(function (t) { return t.toLowerCase(); }).join(';') +
-    '|c=' + EXTRACT_CHARS_CLUSTER);
+    '|c=' + EXTRACT_CHARS_CLUSTER + '|a=' + (settings.alertLinks ? 1 : 0));
 }
 
 /* Empreinte d'un groupe : intitulé + identifiants + fournisseur + modèle +
@@ -115,7 +116,8 @@ function clusterFingerprint(messages, settings) {
 function groupFingerprint(theme, messages, settings) {
   var ids = messages.map(function (m) { return m.id; }).sort();
   return shortId(theme.toLowerCase() + '|' + ids.join('-') +
-    '|p=' + settings.provider + '|m=' + settings.model + '|e=' + EXTRACT_CHARS);
+    '|p=' + settings.provider + '|m=' + settings.model + '|e=' + EXTRACT_CHARS +
+    '|a=' + (settings.alertLinks ? 1 : 0));
 }
 
 /* ------------------------- appels LLM (agnostiques) ------------------------- */
@@ -491,6 +493,9 @@ async function runDigest(folder, windowId) {
       ' avec texte exploitable).');
     if (!messages.length) {
       throw new Error('Aucun message n\'a pu être lu dans ce dossier.');
+    }
+    if (settings.alertLinks) {
+      messages.forEach(function (m) { m.withLinks = true; });
     }
 
     /* 3. Regroupement (ou mémoire) */

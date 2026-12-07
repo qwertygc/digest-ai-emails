@@ -60,11 +60,12 @@ function htmlToText(html) {
  * newsletter vit souvent uniquement dans un href). */
 function hrefsOf(html) {
   var out = [];
-  var re = /<a\s[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+  var re = /<a\s[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>([\s\S]*?)<\/a>/gi;
   var m = re.exec(html);
   while (m) {
     var url = (m[1] || m[2] || '').trim();
-    if (url) out.push(url);
+    var label = htmlToText(m[3] || '').replace(/\s+/g, ' ').trim();
+    if (url) out.push({ url: url, label: truncateChars(label, 120) });
     m = re.exec(html);
   }
   return out;
@@ -146,9 +147,14 @@ function rankUrls(rawUrls, max) {
   var order = [];
   var counts = {};
   (rawUrls || []).forEach(function (raw) {
-    var u = normalizeUrl(raw);
+    var item = typeof raw === 'string' ? { url: raw, label: '' } : (raw || {});
+    var u = normalizeUrl(item.url);
     if (!u || !isUsefulUrl(u)) return;
-    if (counts[u] == null) { counts[u] = { url: u, count: 0 }; order.push(u); }
+    if (counts[u] == null) {
+      counts[u] = { url: u, label: item.label || '', count: 0 };
+      order.push(u);
+    }
+    if (item.label && !counts[u].label) counts[u].label = item.label;
     counts[u].count++;
   });
   var list = order.map(function (u) { return counts[u]; });
@@ -215,11 +221,13 @@ function extractMessage(header, full) {
   /* URL candidates : celles du texte d'abord, puis les href du HTML.
    * Toutes conservées (un message d'Alerte Google contient plusieurs
    * résultats), détourées et normalisées, classées par fréquence. */
-  var urlCandidates = extractUrls(text);
+  var urlCandidates = extractUrls(text).map(function (u) {
+    return { url: u, label: '' };
+  });
   for (var i = 0; i < htmls.length; i++) {
     var partHrefs = hrefsOf(htmls[i]);
     for (var j = 0; j < partHrefs.length; j++) {
-      if (isUsefulUrl(partHrefs[j])) urlCandidates.push(partHrefs[j]);
+      if (isUsefulUrl(partHrefs[j].url)) urlCandidates.push(partHrefs[j]);
     }
   }
   var urls = rankUrls(urlCandidates, MAX_URLS_PER_MESSAGE);
@@ -256,14 +264,32 @@ function extractMessage(header, full) {
   };
 }
 
+/* Bloc « Liens cités » pour les alertes Google (Alerts / Scholar) :
+ * « libellé » → URL, injecté dans le prompt quand l'option est active
+ * (message.withLinks), pour que la synthèse s'appuie sur les articles
+ * référencés et pas seulement sur le corps du mail. */
+function linksBlock(message) {
+  var list = message.urls || [];
+  var lines = [];
+  for (var i = 0; i < list.length && lines.length < 10; i++) {
+    var u = list[i];
+    if (!u || !u.url) continue;
+    var label = u.label && u.label.length >= 8 ? u.label : hostOf(u.url);
+    lines.push('- « ' + label + ' » : ' + u.url);
+  }
+  return lines.length ? 'Liens cités dans ce message :\n' + lines.join('\n') : '';
+}
+
 /* Bloc envoyé au LLM : [id] « objet » — expéditeur, date + extrait. */
 function buildBlock(message, short) {
   var source = message.domain || message.sender || 'source inconnue';
   var head = '[' + message.id + '] « ' + message.subject + ' » — ' + source;
   if (message.dateStr) head += ', ' + message.dateStr;
   var extract = short ? message.extractShort : message.extract;
+  var links = message.withLinks ? linksBlock(message) : '';
   return head + '\n' +
-    (extract || "(texte indisponible, se fier à l'objet et à l'expéditeur)");
+    (extract || "(texte indisponible, se fier à l'objet et à l'expéditeur)") +
+    (links ? '\n' + links : '');
 }
 
 /* ------------------------- prompts (mêmes que le script Python) ------------------------- */
