@@ -2,7 +2,7 @@
 
 Extension Thunderbird qui transforme les messages d'un dossier en une **revue de veille HTML** : les messages sont regroupés par thématique et synthétisés par le **LLM de votre choix**, dans un onglet Thunderbird. Aucun export de messages, aucun service tiers : tout se passe sur votre machine.
 
-![Version](https://img.shields.io/badge/version-2.2.3-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
+![Version](https://img.shields.io/badge/version-2.2.5-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
 ## Mise à jour automatique
 
 Le manifeste de l'extension déclare un flux de mise à jour (`update_url`) pointant vers [`update.json`](update.json) sur la branche `main`. Thunderbird interroge ce flux environ une fois par jour ; si une version plus récente y figure, elle est installée automatiquement depuis l'asset de la [release latest](../../releases). Le workflow CI ajoute chaque version publiée dans `update.json` sans intervention humaine (commit `[skip ci]`).
@@ -31,6 +31,7 @@ La ligne « Autre » couvre tout service exposant une API compatible OpenAI : Op
 - **Ouvrir le mail source** : chaque sujet du digest est cliquable et ouvre le message correspondant dans un onglet Thunderbird (`messageDisplay.open`), la source web restant accessible via le domaine indiqué
 - **Regroupement thématique** (1 appel LLM), puis **synthèse par thème** (appels parallèles) avec une ligne « à retenir » par message
 - **Multi-liens et liens fréquents** : toutes les URL utiles d'un message sont conservées (pas seulement la première — un message d'Alerte Google contient plusieurs résultats), les redirections `google.com/url?q=…` sont détourées, les paramètres de pistage (`utm_*`, `fbclid`…) retirés ; la section **« Liens les plus fréquents »** ouvre le digest avec les adresses citées dans plusieurs messages, classées par fréquence — pensée pour les dossiers d'**Alertes Google et Google Scholar**
+- **Liens identifiés (analyse spéciale Alertes/Scholar)** : section surlignée listant **toutes** les adresses normalisées relevées dans les messages, **avec leur libellé** (texte du lien `<a>` dans le mail, ex. le titre de l'article Scholar), **doublons triés par libellé** (un même article = une seule entrée, même avec variantes `[PDF]`/`[HTML]` ou paramètres de pistage différents), classées par nombre de messages citant le lien, avec ✉ pour rouvrir le mail source dans Thunderbird
 - **Thématiques de veille** : les thèmes suivis (ex. *Nucléaire, Photographie*) remontent en tête du digest, marqués ★, et chaque message de ces sections est lui-même marqué ★ pour identifier les mails de veille d'un coup d'œil
 - **Mémoire des traitements** : un second lancement identique ne consomme aucun token (empreintes des messages, TTL configurable)
 - **Consommation affichée** : nombre d'appels et de tokens en fin de run
