@@ -94,6 +94,10 @@ async function init() {
   }
 }
 
+document.getElementById('optionsBtn').addEventListener('click', function () {
+  browser.runtime.openOptionsPage();
+});
+
 runButton.addEventListener('click', async function () {
   var idx = parseInt(folderSelect.value, 10);
   if (!(idx >= 0) || !(idx in folders)) {

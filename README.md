@@ -2,7 +2,7 @@
 
 Extension Thunderbird qui transforme les messages d'un dossier en une **revue de veille HTML** : les messages sont regroupés par thématique et synthétisés par le **LLM de votre choix**, dans un onglet Thunderbird. Aucun export de messages, aucun service tiers : tout se passe sur votre machine.
 
-![Version](https://img.shields.io/badge/version-2.2.5-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
+![Version](https://img.shields.io/badge/version-2.2.6-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
 ## Mise à jour automatique
 
 Le manifeste de l'extension déclare un flux de mise à jour (`update_url`) pointant vers [`update.json`](update.json) sur la branche `main`. Thunderbird interroge ce flux environ une fois par jour ; si une version plus récente y figure, elle est installée automatiquement depuis l'asset de la [release latest](../../releases). Le workflow CI ajoute chaque version publiée dans `update.json` sans intervention humaine (commit `[skip ci]`).
