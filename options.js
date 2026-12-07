@@ -22,7 +22,7 @@ var PROVIDERS = {
 
 var TEXT_FIELDS = ['baseUrl', 'apiKey', 'model', 'title', 'watch'];
 var NUMERIC = { limit: true, cacheDays: true };
-var CHECKBOXES = ['unreadOnly', 'sectionsOpen'];
+var CHECKBOXES = ['unreadOnly', 'sectionsOpen', 'alertLinks'];
 
 function fillProviderSelect() {
   var sel = document.getElementById('provider');

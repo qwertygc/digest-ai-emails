@@ -264,14 +264,32 @@ function extractMessage(header, full) {
   };
 }
 
+/* Bloc « Liens cités » pour les alertes Google (Alerts / Scholar) :
+ * « libellé » → URL, injecté dans le prompt quand l'option est active
+ * (message.withLinks), pour que la synthèse s'appuie sur les articles
+ * référencés et pas seulement sur le corps du mail. */
+function linksBlock(message) {
+  var list = message.urls || [];
+  var lines = [];
+  for (var i = 0; i < list.length && lines.length < 10; i++) {
+    var u = list[i];
+    if (!u || !u.url) continue;
+    var label = u.label && u.label.length >= 8 ? u.label : hostOf(u.url);
+    lines.push('- « ' + label + ' » : ' + u.url);
+  }
+  return lines.length ? 'Liens cités dans ce message :\n' + lines.join('\n') : '';
+}
+
 /* Bloc envoyé au LLM : [id] « objet » — expéditeur, date + extrait. */
 function buildBlock(message, short) {
   var source = message.domain || message.sender || 'source inconnue';
   var head = '[' + message.id + '] « ' + message.subject + ' » — ' + source;
   if (message.dateStr) head += ', ' + message.dateStr;
   var extract = short ? message.extractShort : message.extract;
+  var links = message.withLinks ? linksBlock(message) : '';
   return head + '\n' +
-    (extract || "(texte indisponible, se fier à l'objet et à l'expéditeur)");
+    (extract || "(texte indisponible, se fier à l'objet et à l'expéditeur)") +
+    (links ? '\n' + links : '');
 }
 
 /* ------------------------- prompts (mêmes que le script Python) ------------------------- */
@@ -498,51 +516,29 @@ function num(n) {
 /* Fréquence des liens à l'échelle du digest : combien de messages citent
  * chaque URL normalisée (Alertes Google successives : le même article
  * revient, les paramètres de pistage doivent fusionner). */
-/* Clé de regroupement d'un libellé de lien : casse, accents et ponctuation
- * retirés, pour fusionner les variantes d'un même titre d'article
- * (« [PDF] » / « [HTML] » / alertes successives avec pistage). */
-function labelKey(label) {
-  return String(label || '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
-/* Un libellé n'est un titre d'article que s'il est assez long et n'est pas
- * une étiquette de format Scholar (« [PDF] », « [HTML] »…) : ces étiquettes
- * ne doivent pas servir de clé de fusion. */
-var TAG_LABEL_RE = /^\[(pdf|html|cite|citation|related|saved)\]$/i;
-function hasRealLabel(label) {
-  var l = String(label || '').trim();
-  return l.length >= 8 && !TAG_LABEL_RE.test(l);
-}
-
 function topLinks(digest, max, minMsgs) {
   var order = [];
-  var byKey = {};
+  var byUrl = {};
   digest.forEach(function (group) {
     (group.messages || []).forEach(function (m) {
       var list = m.urls && m.urls.length ? m.urls :
         (m.url ? [{ url: m.url }] : []);
       list.forEach(function (u) {
-        var lbl = hasRealLabel(u.label) ? u.label : '';
-        var key = lbl ? 'L:' + labelKey(lbl) : 'U:' + u.url;
-        var e = byKey[key];
+        var e = byUrl[u.url];
         if (!e) {
-          e = byKey[key] = {
-            url: u.url, msgs: 0, hits: 0, label: lbl,
+          e = byUrl[u.url] = {
+            url: u.url, msgs: 0, hits: 0,
             sample: m.subject, msgId: m.msgId != null ? m.msgId : null,
-            host: hostOf(u.url), seen: {}
+            host: hostOf(u.url)
           };
-          order.push(key);
+          order.push(u.url);
         }
-        if (lbl && !e.label) e.label = lbl;
-        if (!e.msgId && m.msgId != null) e.msgId = m.msgId;
-        if (m.id && !e.seen[m.id]) { e.seen[m.id] = 1; e.msgs++; }
+        e.msgs++;
         e.hits += (u.count || 1);
       });
     });
   });
-  return order.map(function (k) { return byKey[k]; })
+  return order.map(function (u) { return byUrl[u]; })
     .filter(function (e) { return e.msgs >= (minMsgs || 2); })
     .sort(function (a, b) {
       return b.msgs - a.msgs || b.hits - a.hits;
@@ -572,7 +568,7 @@ function renderDigestHtml(digest, meta, opts) {
   if (frequentlyUsed.length >= MIN_FREQ_SECTION) {
     var freqItems = frequentlyUsed.map(function (e) {
       return '        <li><a href="' + escHtml(e.url) + '">' +
-        escHtml(e.label || e.sample) + '</a> <span class="src">' +
+        escHtml(e.sample) + '</a> <span class="src">' +
         escHtml(e.host) + ' · dans ' + e.msgs +
         (e.msgs > 1 ? ' messages' : ' message') + '</span></li>';
     }).join('\n');
@@ -599,7 +595,7 @@ function renderDigestHtml(digest, meta, opts) {
           '" class="openmsg" title="Ouvrir le mail source dans Thunderbird">\u2709</a>'
         : '';
       return '        <li><a href="' + escHtml(e.url) + '">' +
-        escHtml(e.label || e.sample || e.host) + '</a>' + mail +
+        escHtml(e.sample || e.host) + '</a>' + mail +
         ' <span class="src">' + escHtml(e.host) + ' \u00b7 dans ' + e.msgs +
         (e.msgs > 1 ? ' messages' : ' message') + '</span></li>';
     }).join('\n');
@@ -649,7 +645,7 @@ function renderDigestHtml(digest, meta, opts) {
       if ((m.urls || []).length > 1) {
         item += ' <span class="links">' + more.map(function (u) {
           return '<a href="' + escHtml(u.url) + '">' +
-            escHtml(u.label || hostOf(u.url) || u.url) + '</a>';
+            escHtml(hostOf(u.url) || u.url) + '</a>';
         }).join(' ') +
           (m.urls.length > 7 ? ' +' + (m.urls.length - 7) : '') +
           '</span>';
