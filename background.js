@@ -295,8 +295,13 @@ async function callLlm(turns, jsonMode, settings) {
     }
     if (!response.ok) {
       var body = await response.text();
-      throw new Error(label + ' (HTTP ' + response.status + ') : ' +
+      var err = new Error(label + ' (HTTP ' + response.status + ') : ' +
         body.slice(0, 300));
+      if (response.status === 400 &&
+          /maximum context length|context length|too long/i.test(body)) {
+        err.tooLong = true;
+      }
+      throw err;
     }
     var data2 = await response.json();
     return llmResult(spec, data2);
@@ -372,12 +377,37 @@ async function loadMessages(headers, from, to) {
 
 /* Regroupement : prompt principal, puis une seule relance de correction
  * si des identifiants manquent. Repli « Divers » si réponse illisible. */
+/* Budget de caractères par message pour rester sous la fenêtre de contexte
+ * du modèle : la liste entière est tronquée d'autant plus que le dossier
+ * contient de messages. */
+var CLUSTER_BUDGET_CHARS = 150000;
+var SUMMARY_BUDGET_CHARS = 240000;
+
+function perMessageChars(budget, n, cap) {
+  return Math.max(40, Math.min(cap, Math.floor(budget / Math.max(1, n))));
+}
+
 async function clusterMessages(messages, settings) {
-  var prompts = clusterPrompt(messages, settings.watchTopics);
-  var raw = await callLlm([
-    { role: 'system', content: prompts.system },
-    { role: 'user', content: prompts.user }
-  ], true, settings);
+  var perMsg = perMessageChars(CLUSTER_BUDGET_CHARS, messages.length,
+    EXTRACT_CHARS_CLUSTER);
+  var prompts = clusterPrompt(messages, settings.watchTopics, perMsg);
+  var raw;
+  try {
+    raw = await callLlm([
+      { role: 'system', content: prompts.system },
+      { role: 'user', content: prompts.user }
+    ], true, settings);
+  } catch (err) {
+    if (!err.tooLong || perMsg <= 40) throw err;
+    perMsg = Math.max(40, Math.floor(perMsg / 3));
+    progress('Fenêtre de contexte du modèle dépassée : extraits réduits à ' +
+      perMsg + ' car./message pour le regroupement…');
+    prompts = clusterPrompt(messages, settings.watchTopics, perMsg);
+    raw = await callLlm([
+      { role: 'system', content: prompts.system },
+      { role: 'user', content: prompts.user }
+    ], true, settings);
+  }
 
   var groups = parseGroups(raw, messages.map(function (m) { return m.id; }));
   var missing = missingIds(groups, messages);
@@ -385,10 +415,9 @@ async function clusterMessages(messages, settings) {
   if (missing.length) {
     progress('Relance du regroupement (identifiants oubliés : ' +
       missing.length + ')…');
-    var fix = clusterFixPrompt(missing, messages);
+    var fix = clusterFixPrompt(missing, messages, perMsg);
     raw = await callLlm([
       { role: 'system', content: prompts.system },
-      { role: 'user', content: prompts.user },
       { role: 'assistant', content: raw },
       { role: 'user', content: fix }
     ], true, settings);
@@ -405,11 +434,25 @@ async function clusterMessages(messages, settings) {
 
 /* Synthèse pour une thématique : 'synthese' + ligne 'à retenir' par message. */
 async function summarizeGroup(theme, messages, settings) {
-  var prompts = summaryPrompt(theme, messages);
-  var raw = await callLlm([
-    { role: 'system', content: prompts.system },
-    { role: 'user', content: prompts.user }
-  ], true, settings);
+  var perMsg = perMessageChars(SUMMARY_BUDGET_CHARS, messages.length, EXTRACT_CHARS);
+  var prompts = summaryPrompt(theme, messages, perMsg);
+  var raw;
+  try {
+    raw = await callLlm([
+      { role: 'system', content: prompts.system },
+      { role: 'user', content: prompts.user }
+    ], true, settings);
+  } catch (err) {
+    if (!err.tooLong || perMsg <= 60) throw err;
+    perMsg = Math.max(60, Math.floor(perMsg / 3));
+    progress('Fenêtre de contexte du modèle dépassée pour « ' + theme +
+      ' » : extraits réduits à ' + perMsg + ' car./message…');
+    prompts = summaryPrompt(theme, messages, perMsg);
+    raw = await callLlm([
+      { role: 'system', content: prompts.system },
+      { role: 'user', content: prompts.user }
+    ], true, settings);
+  }
   var result = parseSummary(raw);
   if (!result) {
     progress('Avertissement : synthèse illisible pour « ' + theme +

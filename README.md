@@ -2,7 +2,7 @@
 
 Extension Thunderbird qui transforme les messages d'un dossier en une **revue de veille HTML** : les messages sont regroupés par thématique et synthétisés par le **LLM de votre choix**, dans un onglet Thunderbird. Aucun export de messages, aucun service tiers : tout se passe sur votre machine.
 
-![Version](https://img.shields.io/badge/version-2.2.6-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
+![Version](https://img.shields.io/badge/version-2.2.7-blue) ![Thunderbird](https://img.shields.io/badge/Thunderbird-%E2%89%A5115-orange) ![Langue](https://img.shields.io/badge/langue-Fran%C3%A7ais-blueviolet)
 ## Mise à jour automatique
 
 Le manifeste de l'extension déclare un flux de mise à jour (`update_url`) pointant vers [`update.json`](update.json) sur la branche `main`. Thunderbird interroge ce flux environ une fois par jour ; si une version plus récente y figure, elle est installée automatiquement depuis l'asset de la [release latest](../../releases). Le workflow CI ajoute chaque version publiée dans `update.json` sans intervention humaine (commit `[skip ci]`).
@@ -37,7 +37,7 @@ La ligne « Autre » couvre tout service exposant une API compatible OpenAI : Op
 - **Mémoire des traitements** : un second lancement identique ne consomme aucun token (empreintes des messages, TTL configurable)
 - **Consommation affichée** : nombre d'appels et de tokens en fin de run
 - **Nettoyage du corpus** : HTML converti en texte, liens de désabonnement et de pistage écartés, messages vides ou illisibles ignorés, temps de lecture estimé
-- **Robustesse** : relance automatique du regroupement si des messages sont oubliés, réessais avec temporisation sur erreurs 429/5xx, repli sans `response_format` si le serveur ne le supporte pas, repli « Divers » si la réponse du modèle est illisible
+- **Robustesse** : relance automatique du regroupement si des messages sont oubliés (la relance n'envoie que les identifiants oubliés), réessais avec temporisation sur erreurs 429/5xx, repli sans `response_format` si le serveur ne le supporte pas, repli « Divers » si la réponse du modèle est illisible ; **budget de contexte adaptatif** : la taille des extraits envoyés au LLM est calculée selon le nombre de messages, et si le modèle rejette le prompt (fenêtre de contexte dépassée, HTTP 400 « maximum context length »), les extraits sont automatiquement réduits et l'appel relancé
 - **Confidentialité** : la clé API et le cache restent dans le stockage local de Thunderbird ; seuls les extraits de texte partent vers le point d'accès du fournisseur choisi
 
 ## Installation

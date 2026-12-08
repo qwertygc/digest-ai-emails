@@ -281,11 +281,14 @@ function linksBlock(message) {
 }
 
 /* Bloc envoyé au LLM : [id] « objet » — expéditeur, date + extrait. */
-function buildBlock(message, short) {
+function buildBlock(message, short, maxChars) {
   var source = message.domain || message.sender || 'source inconnue';
   var head = '[' + message.id + '] « ' + message.subject + ' » — ' + source;
   if (message.dateStr) head += ', ' + message.dateStr;
   var extract = short ? message.extractShort : message.extract;
+  if (typeof maxChars === 'number' && maxChars >= 0 && extract.length > maxChars) {
+    extract = maxChars > 0 ? truncateChars(extract, maxChars) : '';
+  }
   var links = message.withLinks ? linksBlock(message) : '';
   return head + '\n' +
     (extract || "(texte indisponible, se fier à l'objet et à l'expéditeur)") +
@@ -294,8 +297,9 @@ function buildBlock(message, short) {
 
 /* ------------------------- prompts (mêmes que le script Python) ------------------------- */
 
-function clusterPrompt(messages, watchTopics) {
-  var listing = messages.map(function (m) { return buildBlock(m, true); }).join('\n\n');
+function clusterPrompt(messages, watchTopics, maxChars) {
+  var listing = messages.map(function (m) { return buildBlock(m, true, maxChars); })
+    .join('\n\n');
   var watchBlock = '';
   if (watchTopics.length) {
     watchBlock =
@@ -328,16 +332,20 @@ function clusterPrompt(messages, watchTopics) {
   };
 }
 
-function clusterFixPrompt(missingIds, messages) {
+function clusterFixPrompt(missingIds, messages, maxChars) {
+  var missing = messages.filter(function (m) {
+    return missingIds.indexOf(m.id) >= 0;
+  });
   return "Ta réponse précédente a oublié ces identifiants : " + missingIds.join(', ') +
-    ". Reliste la liste de messages, renvoie TOUS les groupes (y compris ceux déjà " +
-    "corrects) avec chaque identifiant exactement une fois, au même format JSON. " +
-    "Messages :\n" +
-    messages.map(function (m) { return buildBlock(m, true); }).join('\n\n');
+    ". Renvoie TOUS les groupes (y compris ceux déjà corrects, tels quels dans ta " +
+    "réponse précédente) avec chaque identifiant exactement une fois, au même format " +
+    "JSON. Voici seulement les messages oubliés :\n" +
+    missing.map(function (m) { return buildBlock(m, true, maxChars); }).join('\n\n');
 }
 
-function summaryPrompt(theme, messages) {
-  var listing = messages.map(buildBlock).join('\n\n');
+function summaryPrompt(theme, messages, maxChars) {
+  var listing = messages.map(function (m) { return buildBlock(m, false, maxChars); })
+    .join('\n\n');
   return {
     system: "Tu es un journaliste de presse qui prépare une revue de veille en " +
       "français, précise, factuelle et sans langue de bois. Réponds " +
